@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14213d">
+<title>Hifz – Apprendre le Coran</title>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<style>
+:root{--bg:#14213d;--panel:#1d2d52;--line:#2f4170;--ink:#f1efe8;--mute:#a9b4d0;--gold:#e0b252;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
+main{max-width:520px;margin:0 auto;padding:16px}
+h1{font-size:22px;margin:4px 0 14px;font-weight:700}
+label{display:block;font-size:13px;color:var(--mute);margin:12px 0 4px}
+select,input{width:100%;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:12px;font-size:16px}
+.row{display:flex;gap:10px}.row>*{flex:1}
+.stepper{display:flex;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.stepper button{width:48px;height:46px;background:none;border:0;color:var(--gold);font-size:24px}
+.stepper span{flex:1;text-align:center;font-size:17px}
+.chip{background:none;border:1px solid var(--gold);color:var(--gold);border-radius:20px;padding:8px 14px;font-size:14px;margin-top:10px}
+.stage{margin:20px 0 8px;padding:18px 14px;background:var(--panel);border-radius:14px;text-align:center;min-height:150px}
+.ar{font-family:Amiri,"Traditional Arabic",serif;font-size:28px;line-height:2;direction:rtl;margin:0}
+.info{color:var(--mute);font-size:14px;margin-top:8px}
+.ctl{display:flex;justify-content:center;align-items:center;gap:22px;margin:14px 0}
+.ctl button{background:var(--panel);border:1px solid var(--line);color:var(--ink);width:56px;height:56px;border-radius:50%;font-size:20px}
+.ctl .go{width:78px;height:78px;background:var(--gold);color:var(--bg);border:0;font-size:30px}
+.bar{height:4px;background:var(--line);border-radius:2px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--gold)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+<noscript><p style="color:#e0b252">JavaScript est désactivé : ouvrez ce fichier avec Chrome.</p></noscript>
+<h1>Hifz · Apprendre le Coran</h1>
+
+<label for="sura">Sourate</label>
+<select id="sura"></select>
+
+<label for="rec">Récitateur</label>
+<select id="rec">
+<option value="Alafasy_128kbps">Mishary Al-Afasy</option>
+<option value="Husary_128kbps">Mahmoud Al-Hussary</option>
+<option value="Abdul_Basit_Murattal_192kbps">Abdul Basit (murattal)</option>
+<option value="Minshawy_Murattal_128kbps">Al-Minshawi (murattal)</option>
+<option value="Abdurrahmaan_As-Sudais_192kbps">Abderrahmane As-Sudais</option>
+<option value="Maher_AlMuaiqly_128kbps">Maher Al-Muaiqly</option>
+</select>
+
+<div class="row">
+  <div><label for="from">Du verset</label><input id="from" type="number" inputmode="numeric" min="1" value="1"></div>
+  <div><label for="to">Au verset</label><input id="to" type="number" inputmode="numeric" min="1" value="7"></div>
+</div>
+<button class="chip" id="whole">Sourate entière</button>
+
+<div class="row">
+  <div><label>Répétitions de la boucle</label>
+    <div class="stepper"><button data-k="loops" data-d="-1" aria-label="Moins">−</button><span id="loopsV">3</span><button data-k="loops" data-d="1" aria-label="Plus">+</button></div></div>
+  <div><label>Répéter chaque verset</label>
+    <div class="stepper"><button data-k="vrep" data-d="-1" aria-label="Moins">−</button><span id="vrepV">1</span><button data-k="vrep" data-d="1" aria-label="Plus">+</button></div></div>
+</div>
+
+<div class="stage">
+  <p class="ar" id="txt" lang="ar">﴿ ﴾</p>
+  <div class="info" id="info">Prêt</div>
+</div>
+<div class="bar"><i id="prog"></i></div>
+
+<div class="ctl">
+  <button id="prev" aria-label="Verset précédent">⏮</button>
+  <button id="play" class="go" aria-label="Lecture">▶</button>
+  <button id="next" aria-label="Verset suivant">⏭</button>
+</div>
+<p class="info" style="text-align:center">0 répétition de boucle = lecture infinie (∞). Connexion internet requise.</p>
+</main>
+
+<script>
+const N=["Al-Fatiha","Al-Baqara","Âl ʿImran","An-Nisa","Al-Maida","Al-Anʿam","Al-Aʿraf","Al-Anfal","At-Tawba","Yunus","Hud","Yusuf","Ar-Raʿd","Ibrahim","Al-Hijr","An-Nahl","Al-Isra","Al-Kahf","Maryam","Ta-Ha","Al-Anbiya","Al-Hajj","Al-Muʾminun","An-Nur","Al-Furqan","Ash-Shuʿara","An-Naml","Al-Qasas","Al-ʿAnkabut","Ar-Rum","Luqman","As-Sajda","Al-Ahzab","Saba","Fatir","Ya-Sin","As-Saffat","Sad","Az-Zumar","Ghafir","Fussilat","Ash-Shura","Az-Zukhruf","Ad-Dukhan","Al-Jathiya","Al-Ahqaf","Muhammad","Al-Fath","Al-Hujurat","Qaf","Adh-Dhariyat","At-Tur","An-Najm","Al-Qamar","Ar-Rahman","Al-Waqiʿa","Al-Hadid","Al-Mujadila","Al-Hashr","Al-Mumtahana","As-Saff","Al-Jumuʿa","Al-Munafiqun","At-Taghabun","At-Talaq","At-Tahrim","Al-Mulk","Al-Qalam","Al-Haqqa","Al-Maʿarij","Nuh","Al-Jinn","Al-Muzzammil","Al-Muddaththir","Al-Qiyama","Al-Insan","Al-Mursalat","An-Naba","An-Naziʿat","ʿAbasa","At-Takwir","Al-Infitar","Al-Mutaffifin","Al-Inshiqaq","Al-Buruj","At-Tariq","Al-Aʿla","Al-Ghashiya","Al-Fajr","Al-Balad","Ash-Shams","Al-Layl","Ad-Duha","Ash-Sharh","At-Tin","Al-ʿAlaq","Al-Qadr","Al-Bayyina","Az-Zalzala","Al-ʿAdiyat","Al-Qariʿa","At-Takathur","Al-ʿAsr","Al-Humaza","Al-Fil","Quraysh","Al-Maʿun","Al-Kawthar","Al-Kafirun","An-Nasr","Al-Masad","Al-Ikhlas","Al-Falaq","An-Nas"];
+const V=[7,286,200,176,120,165,206,75,129,109,123,111,43,52,99,128,111,110,98,135,112,78,118,64,77,227,93,88,69,60,34,30,73,54,45,83,182,88,75,85,54,53,89,59,37,35,38,29,18,45,60,49,62,55,78,96,29,22,24,13,14,11,11,18,12,12,30,52,52,44,28,28,20,56,40,31,50,40,46,42,29,19,36,25,22,17,19,26,30,20,15,21,11,8,8,19,5,8,8,11,11,8,3,9,5,4,7,3,6,3,5,4,5,6];
+const $=id=>document.getElementById(id);
+const st={loops:3,vrep:1,verse:1,loop:1,rep:1,playing:false};
+const audio=new Audio(), pre=new Audio();
+const cache={};
+const pad=n=>String(n).padStart(3,"0");
+const sura=()=>+$("sura").value;
+const url=(s,v)=>`https://everyayah.com/data/${$("rec").value}/${pad(s)}${pad(v)}.mp3`;
+
+$("sura").innerHTML=N.map((n,i)=>`<option value="${i+1}">${i+1}. ${n} (${V[i]} versets)</option>`).join("");
+$("sura").selectedIndex=0;
+
+function range(){
+  const max=V[sura()-1];
+  let f=Math.min(Math.max(1,+$("from").value||1),max);
+  let t=Math.min(Math.max(f,+$("to").value||max),max);
+  $("from").value=f;$("to").value=t;return[f,t];
+}
+function wholeSura(){$("from").value=1;$("to").value=V[sura()-1];}
+function label(){
+  const[f,t]=range();
+  const l=st.loops?`${st.loop}/${st.loops}`:`${st.loop}/∞`;
+  $("info").textContent=`${N[sura()-1]} · verset ${st.verse} (${f}–${t}) · boucle ${l} · lecture ${st.rep}/${st.vrep}`;
+  $("prog").style.width=((st.verse-f+1)/(t-f+1)*100)+"%";
+}
+async function loadText(){
+  const s=sura();
+  if(!cache[s]){
+    try{
+      const r=await fetch(`https://api.alquran.cloud/v1/surah/${s}/quran-uthmani`);
+      const j=await r.json();
+      cache[s]=j.data.ayahs.map((a,i)=>(i===0&&s!==1&&s!==9)?a.text.split(" ").slice(4).join(" "):a.text);
+    }catch(e){cache[s]=null}
+  }
+  showText();
+}
+function showText(){
+  const c=cache[sura()];
+  $("txt").textContent=c&&c[st.verse-1]?c[st.verse-1]:"﴿ ﴾";
+}
+function playVerse(){
+  audio.src=url(sura(),st.verse);
+  audio.play().then(()=>{st.playing=true;$("play").textContent="⏸"}).catch(()=>{st.playing=false;$("play").textContent="▶";$("info").textContent="Lecture impossible : vérifiez la connexion."});
+  const[f,t]=range();
+  if(st.verse<t)pre.src=url(sura(),st.verse+1);
+  label();showText();
+  if("mediaSession"in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:`Verset ${st.verse}`,artist:$("rec").selectedOptions[0].text,album:N[sura()-1]});
+}
+function stop(){audio.pause();st.playing=false;$("play").textContent="▶"}
+function start(){const[f]=range();st.verse=f;st.loop=1;st.rep=1;playVerse()}
+function advance(){
+  const[f,t]=range();
+  if(st.rep<st.vrep){st.rep++;return playVerse()}
+  st.rep=1;
+  if(st.verse<t){st.verse++;return playVerse()}
+  if(!st.loops||st.loop<st.loops){st.loop++;st.verse=f;return playVerse()}
+  stop();$("info").textContent="Terminé. Bravo !";
+}
+function step(d){
+  const[f,t]=range();
+  st.verse=Math.min(t,Math.max(f,st.verse+d));st.rep=1;
+  if(st.playing)playVerse();else{label();showText()}
+}
+audio.addEventListener("ended",advance);
+$("play").onclick=()=>{
+  if(st.playing){stop();return}
+  const[f,t]=range();
+  if(!audio.src||st.verse<f||st.verse>t)start();else playVerse();
+};
+$("prev").onclick=()=>step(-1);
+$("next").onclick=()=>step(1);
+$("whole").onclick=()=>{wholeSura();reset()};
+$("sura").onchange=()=>{wholeSura();reset();loadText()};
+$("rec").onchange=()=>{if(st.playing)playVerse()};
+["from","to"].forEach(i=>$(i).onchange=reset);
+document.querySelectorAll(".stepper button").forEach(b=>b.onclick=()=>{
+  const k=b.dataset.k,d=+b.dataset.d;
+  st[k]=Math.max(k==="loops"?0:1,Math.min(99,st[k]+d));
+  $(k+"V").textContent=(k==="loops"&&st[k]===0)?"∞":st[k];
+  label();
+});
+function reset(){stop();audio.removeAttribute("src");const[f]=range();st.verse=f;st.loop=1;st.rep=1;label();showText()}
+if("mediaSession"in navigator){
+  navigator.mediaSession.setActionHandler("play",()=>$("play").click());
+  navigator.mediaSession.setActionHandler("pause",()=>stop());
+  navigator.mediaSession.setActionHandler("nexttrack",()=>step(1));
+  navigator.mediaSession.setActionHandler("previoustrack",()=>step(-1));
+}
+wholeSura();reset();loadText();
+</script>
+</body>
+</html>
